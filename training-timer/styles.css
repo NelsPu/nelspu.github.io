@@ -92,8 +92,8 @@ dialog{color:var(--ink);border:1px solid var(--line);background:#fffdf8;box-shad
 }
 
 #template-dialog .template-row p {
-  font-size: 1.15rem;
-  line-height: 1.4;
+  font-size: 1.45rem;
+  line-height: 1.35;
 }
 
 #template-dialog .template-row small {
