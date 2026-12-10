@@ -1,7 +1,7 @@
 const CACHE_PREFIX = "training-timer-";
-const CACHE = `${CACHE_PREFIX}v32`;
+const CACHE = `${CACHE_PREFIX}v33`;
 const APP_SHELL = new URL("./", self.location).href;
-const ASSETS = ["./", "./styles.css?v=32", "./action-icons.css?v=32", "./plan-editor.css?v=32", "./app.mjs?v=32", "./timer-core.mjs?v=32", "./manifest.webmanifest", "./icon.svg"];
+const ASSETS = ["./", "./styles.css?v=33", "./action-icons.css?v=33", "./plan-editor.css?v=33", "./app.mjs?v=33", "./timer-core.mjs?v=33", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
