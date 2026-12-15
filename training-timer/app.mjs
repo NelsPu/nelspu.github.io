@@ -1,4 +1,4 @@
-import { PHASE, advance, createSession, normalizeTemplate, overallProgress, phaseLabel, plannedWorkoutTime } from "./timer-core.mjs?v=34";
+import { PHASE, advance, createSession, normalizeTemplate, overallProgress, phaseLabel, plannedWorkoutTime } from "./timer-core.mjs?v=35";
 
 const STORE_KEY = "moonforest-training-timer-v1";
 const DEFAULT = normalizeTemplate({ id: "basic", name: "基本訓練", prep: 3, work: 30, rest: 30, sets: 16, cycles: 1, longRest: 0 });
@@ -106,8 +106,20 @@ function renderTemplateList() {
   const query = $("#template-search").value.trim().toLocaleLowerCase("zh-Hant");
   const matches = store.templates.filter(t => t.name.toLocaleLowerCase("zh-Hant").includes(query));
   $("#template-list").innerHTML = matches.length
-    ? matches.map(t => `<div class="template-row" data-id="${escapeHtml(t.id)}"><div><p>${escapeHtml(t.name)} ${t.id === store.defaultId ? '<span class="default-badge">預設</span>' : ""}</p><small>${t.prep} 秒準備 · ${formatTime(t.work)} 訓練 · ${formatTime(t.rest)} 休息 · ${t.sets} 組 × ${t.cycles}</small></div><div class="template-row-actions"><button type="button" data-action="select" class="use-plan-button">使用</button><button type="button" data-action="default" title="設為預設">★</button><button type="button" data-action="copy" title="複製">複製</button><button type="button" data-action="rename" title="重新命名">改名</button><button type="button" data-action="delete" title="刪除">刪除</button></div></div>`).join("")
+    ? matches.map(t => `<div class="template-row" data-id="${escapeHtml(t.id)}"><button type="button" class="template-drag-handle" data-drag-handle aria-label="按住拖曳「${escapeHtml(t.name)}」調整順序" title="拖曳排序"><span aria-hidden="true">☰</span></button><div class="template-row-content"><p>${escapeHtml(t.name)} ${t.id === store.defaultId ? '<span class="default-badge">預設</span>' : ""}</p><small>${t.prep} 秒準備 · ${formatTime(t.work)} 訓練 · ${formatTime(t.rest)} 休息 · ${t.sets} 組 × ${t.cycles}</small></div><div class="template-row-actions"><button type="button" data-action="select" class="use-plan-button">使用</button><button type="button" data-action="default" title="設為預設">★</button><button type="button" data-action="copy" title="複製">複製</button><button type="button" data-action="rename" title="重新命名">改名</button><button type="button" data-action="delete" title="刪除">刪除</button></div></div>`).join("")
     : '<p class="template-empty">找不到符合的訓練計劃</p>';
+}
+
+function reorderTemplatesByVisibleIds(visibleIds) {
+  const uniqueIds = [...new Set(visibleIds)];
+  const visibleSet = new Set(uniqueIds);
+  const visibleTemplates = new Map(store.templates.filter(t => visibleSet.has(t.id)).map(t => [t.id, t]));
+  if (uniqueIds.length < 2 || uniqueIds.length !== visibleTemplates.size) return false;
+  let nextVisibleIndex = 0;
+  store.templates = store.templates.map(t => visibleSet.has(t.id) ? visibleTemplates.get(uniqueIds[nextVisibleIndex++]) : t);
+  persist();
+  renderSetup();
+  return true;
 }
 
 function openTemplateDialog(focusSearch = false) {
@@ -118,6 +130,36 @@ function openTemplateDialog(focusSearch = false) {
 $("#template-search-button").addEventListener("click", () => openTemplateDialog(true));
 $("#timer-search-button").addEventListener("click", () => openTemplateDialog(true));
 $("#template-search").addEventListener("input", renderTemplateList);
+let draggedTemplateRow = null;
+$("#template-list").addEventListener("pointerdown", event => {
+  const handle = event.target.closest("[data-drag-handle]");
+  if (!handle) return;
+  draggedTemplateRow = handle.closest(".template-row");
+  event.preventDefault();
+  handle.setPointerCapture?.(event.pointerId);
+  draggedTemplateRow.classList.add("is-dragging");
+});
+$("#template-list").addEventListener("pointermove", event => {
+  if (!draggedTemplateRow) return;
+  event.preventDefault();
+  const target = document.elementFromPoint?.(event.clientX, event.clientY)?.closest(".template-row");
+  if (!target || target === draggedTemplateRow || target.parentElement !== draggedTemplateRow.parentElement) return;
+  const bounds = target.getBoundingClientRect();
+  const beforeTarget = event.clientY < bounds.top + bounds.height / 2;
+  target.parentElement.insertBefore(draggedTemplateRow, beforeTarget ? target : target.nextSibling);
+});
+function finishTemplateDrag(saveOrder) {
+  if (!draggedTemplateRow) return;
+  draggedTemplateRow.classList.remove("is-dragging");
+  draggedTemplateRow = null;
+  if (saveOrder) {
+    const visibleIds = [...$("#template-list").querySelectorAll(".template-row")].map(row => row.dataset.id);
+    if (reorderTemplatesByVisibleIds(visibleIds)) toast("訓練計劃順序已儲存");
+  }
+  renderTemplateList();
+}
+$("#template-list").addEventListener("pointerup", () => finishTemplateDrag(true));
+$("#template-list").addEventListener("pointercancel", () => finishTemplateDrag(false));
 $("#template-list").addEventListener("click", async event => {
   const button = event.target.closest("button"); if (!button) return;
   const id = button.closest(".template-row").dataset.id; const item = store.templates.find(t => t.id === id);
@@ -354,5 +396,5 @@ function speak(text) { if (!store.sound || !("speechSynthesis" in window)) retur
 function toast(message) { const node = $("#toast"); node.textContent = message; node.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => node.classList.remove("show"), 2200); }
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]); }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=34").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js?v=35").catch(() => {});
 renderSetup();

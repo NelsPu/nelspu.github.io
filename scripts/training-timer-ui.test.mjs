@@ -215,6 +215,13 @@ test('copy, default, delete guards and confirmed deletion', async () => {
   assert.equal(app.run("store.templates.some(t => t.id === 'next')"), false);
 });
 
+test('reordering visible plans persists their order without moving hidden plans', () => {
+  const app = setup();
+  app.run("store.templates.push(normalizeTemplate({ ...DEFAULT, id: 'third', name: '第三套' }))");
+  assert.equal(app.run("reorderTemplatesByVisibleIds(['third', 'basic'])"), true);
+  assert.deepEqual([...app.run("store.templates.map(t => t.id)")], ['third', 'next', 'basic']);
+});
+
 test('sound toggle updates both controls and saved preference', () => {
   const app = setup();
   app.node('#sound-toggle').listeners.click();
